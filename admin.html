@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - Online Voting System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #111;
+            color: white;
+        }
+        .box {
+            background: #222;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            width: 250px;
+            border-radius: 5px;
+            border: none;
+        }
+        button {
+            padding: 10px 20px;
+            background: orange;
+            border: none;
+            margin-top: 10px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover { background: orangered; }
+    </style>
+</head>
+<body>
+
+    <h1>Admin Panel</h1>
+
+    <!-- ADMIN KEY -->
+    <div class="box">
+        <h2>Admin Authentication</h2>
+        <input id="adminKey" type="password" placeholder="Enter Admin Key (default: secret123)" />
+    </div>
+
+    <!-- CREATE ELECTION -->
+    <div class="box">
+        <h2>Create New Election</h2>
+        <input id="electionId" placeholder="Election ID (e.g., andhra)" />
+        <input id="electionName" placeholder="Election Name (e.g., Andhra Elections)" />
+        <button onclick="createElection()">Create Election</button>
+    </div>
+
+    <!-- ADD CANDIDATE -->
+    <div class="box">
+        <h2>Add Candidate to Election</h2>
+
+        <select id="electionSelect"></select><br>
+
+        <input id="candId" placeholder="Candidate ID (number)" />
+        <input id="candName" placeholder="Candidate Name" />
+        <input id="candParty" placeholder="Party Name" />
+        <input id="candDesc" placeholder="Description" />
+
+        <input id="candImage" placeholder="Image filename (janasena.png)" />
+        <input id="candLogo" placeholder="Logo filename (janasena.png)" />
+
+        <button onclick="addCandidate()">Add Candidate</button>
+    </div>
+
+    <!-- PIE CHART -->
+<div class="box">
+    <h2>Election Results (Pie Chart)</h2>
+
+    <select id="resultElectionSelect"></select>
+    <button onclick="loadChart()">Load Pie Chart</button>
+
+    <h3 id="winnerText" style="color: yellow; margin-top: 20px;"></h3>
+
+    <canvas id="resultsChart" width="400" height="200"></canvas>
+</div>
+
+<script>
+const API = "http://localhost:3000";
+
+// Load elections into dropdowns
+async function loadElections() {
+    const res = await fetch(`${API}/api/elections`);
+    const data = await res.json();
+
+    const sel1 = document.getElementById("electionSelect");
+    const sel2 = document.getElementById("resultElectionSelect");
+
+    sel1.innerHTML = "";
+    sel2.innerHTML = "";
+
+    data.elections.forEach(e => {
+        sel1.innerHTML += `<option value="${e.id}">${e.name}</option>`;
+        sel2.innerHTML += `<option value="${e.id}">${e.name}</option>`;
+    });
+}
+loadElections();
+
+// CREATE ELECTION
+async function createElection() {
+    const body = {
+        adminKey: document.getElementById("adminKey").value,
+        id: document.getElementById("electionId").value,
+        name: document.getElementById("electionName").value
+    };
+
+    const res = await fetch(`${API}/api/admin/create-election`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+    });
+
+    const data = await res.json();
+    alert(data.message);
+    loadElections();
+}
+
+// ADD CANDIDATE
+async function addCandidate() {
+    const body = {
+        adminKey: document.getElementById("adminKey").value,
+        electionId: document.getElementById("electionSelect").value,
+        candidate: {
+            id: Number(document.getElementById("candId").value),
+            name: document.getElementById("candName").value,
+            party: document.getElementById("candParty").value,
+            description: document.getElementById("candDesc").value,
+            image: document.getElementById("candImage").value,
+            logo: document.getElementById("candLogo").value
+        }
+    };
+
+    const res = await fetch(`${API}/api/admin/add-candidate`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(body)
+    });
+
+    const data = await res.json();
+    alert(data.message);
+}
+let chart;
+async function loadChart() {
+    const electionId = document.getElementById("resultElectionSelect").value;
+    const adminKey = document.getElementById("adminKey").value;
+
+    const res = await fetch(`${API}/api/results?adminKey=${adminKey}&electionId=${electionId}`);
+
+    const data = await res.json();
+
+    if (!data.success) {
+        alert(data.message);
+        return;
+    }
+
+    // W I N N E R  L O G I C
+    const candidates = data.candidates;
+    const counts = data.counts;
+
+    let winner = null;
+    let maxVotes = -1;
+
+    candidates.forEach(c => {
+        const votes = counts[c.id] || 0;
+        if (votes > maxVotes) {
+            maxVotes = votes;
+            winner = c;
+        }
+    });
+
+    document.getElementById("winnerText").innerHTML =
+        `Winner: <b>${winner.name}</b> (${winner.party}) — ${maxVotes} votes`;
+
+    // PIE CHART DATA
+    const labels = candidates.map(c => c.name);
+    const values = candidates.map(c => counts[c.id] || 0);
+
+    const ctx = document.getElementById("resultsChart").getContext("2d");
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+        type: "pie",
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: ["red", "blue", "green", "yellow", "purple"]
+            }]
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>

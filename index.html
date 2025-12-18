@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Voting System - Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="voting-page">
+  <header class="top-bar">
+    <h1>Online Voting System</h1>
+    <div class="user-info">
+      <span id="welcomeUser"></span>
+      <button id="logoutBtn" class="btn-logout">Logout</button>
+
+    </div>
+  </header>
+
+  <main class="voting-container">
+    <!-- ELECTION SELECTOR -->
+    <section class="instructions">
+      <h2>Select Election</h2>
+      <p>
+        Choose an election (Andhra or Telangana), cast your vote, then you can see the
+        results for that election.
+      </p>
+
+      <!-- DROPDOWN TO PICK ELECTION -->
+      <select id="electionSelect"></select>
+    </section>
+
+    <!-- CANDIDATES LIST -->
+    <section class="candidates-section">
+      <h2 id="electionTitle">Candidates</h2>
+      <div id="candidateList" class="candidate-grid"></div>
+    </section>
+
+  </main>
+
+  <!-- Voting page JS -->
+  <script src="script.js"></script>
+</body>
+</html>

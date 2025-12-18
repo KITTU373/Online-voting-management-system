@@ -1,0 +1,85 @@
+{
+  "users": [
+    {
+      "username": "dhanu",
+      "password": "11"
+    },
+    {
+      "username": "veeru",
+      "password": "123"
+    },
+    {
+      "username": "satish",
+      "password": "12"
+    }
+  ],
+  "votes": {
+    "12": {},
+    "andhra": {
+      "dhanu": 1,
+      "satish": 4
+    },
+    "telangana": {}
+  },
+  "elections": [
+    {
+      "id": "andhra",
+      "name": "Andhra Pradesh Assembly Elections",
+      "candidates": [
+        {
+          "id": 4,
+          "name": "veerubabu",
+          "party": "janasena",
+          "description": "i will provide well education",
+          "image": "janasena.png",
+          "logo": "janasena.png"
+        },
+        {
+          "id": 5,
+          "name": "ram",
+          "party": "TDP",
+          "description": "i will provide well education, free bus",
+          "image": "tdp.png",
+          "logo": "tdp.png"
+        },
+        {
+          "id": 6,
+          "name": "Anji",
+          "party": "Ysrcp",
+          "description": "i will provide free education, free bus , food",
+          "image": "ycp.jpg",
+          "logo": "ycp.jpg"
+        }
+      ]
+    },
+    {
+      "id": "telangana",
+      "name": "Telangana Assembly Elections",
+      "candidates": [
+        {
+          "id": 1,
+          "name": "suresh (Telangana)",
+          "party": "bjp",
+          "description": "Focus on IT growth and urban development in Telangana."
+        },
+        {
+          "id": 2,
+          "name": "Candidate Y (Telangana)",
+          "party": "Party B",
+          "description": "Focus on irrigation and farmer welfare in Telangana."
+        },
+        {
+          "id": 3,
+          "name": "Candidate Z (Telangana)",
+          "party": "Party C",
+          "description": "Focus on education and women empowerment in Telangana."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "name": "Andhra state elections",
+      "candidates": []
+    }
+  ]
+}
