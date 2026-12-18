@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel - Online Voting System</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -21,6 +22,7 @@
             padding: 8px;
             margin: 5px;
             width: 250px;
+            max-width: 100%;
             border-radius: 5px;
             border: none;
         }
@@ -33,171 +35,204 @@
             border-radius: 5px;
         }
         button:hover { background: orangered; }
+        #status { min-height: 1.2em; color: lightgreen; }
+        #status.is-error { color: #ff4b2b; }
+        #winnerText { color: yellow; margin-top: 20px; }
+        .chart-wrap { max-width: 520px; }
     </style>
 </head>
 <body>
 
     <h1>Admin Panel</h1>
+    <p id="status" role="status"></p>
 
     <!-- ADMIN KEY -->
     <div class="box">
         <h2>Admin Authentication</h2>
-        <input id="adminKey" type="password" placeholder="Enter Admin Key (default: secret123)" />
+        <input id="adminKey" type="password" placeholder="Enter your ADMIN_KEY" autocomplete="off" aria-label="Admin key" />
     </div>
 
     <!-- CREATE ELECTION -->
     <div class="box">
         <h2>Create New Election</h2>
-        <input id="electionId" placeholder="Election ID (e.g., andhra)" />
-        <input id="electionName" placeholder="Election Name (e.g., Andhra Elections)" />
-        <button onclick="createElection()">Create Election</button>
+        <input id="electionId" placeholder="Election ID (e.g., andhra)" aria-label="Election ID" />
+        <input id="electionName" placeholder="Election Name (e.g., Andhra Elections)" aria-label="Election name" />
+        <button type="button" id="createElectionBtn">Create Election</button>
     </div>
 
     <!-- ADD CANDIDATE -->
     <div class="box">
         <h2>Add Candidate to Election</h2>
 
-        <select id="electionSelect"></select><br>
+        <select id="electionSelect" aria-label="Election"></select><br>
 
-        <input id="candId" placeholder="Candidate ID (number)" />
-        <input id="candName" placeholder="Candidate Name" />
-        <input id="candParty" placeholder="Party Name" />
-        <input id="candDesc" placeholder="Description" />
+        <input id="candId" placeholder="Candidate ID (number)" aria-label="Candidate ID" />
+        <input id="candName" placeholder="Candidate Name" aria-label="Candidate name" />
+        <input id="candParty" placeholder="Party Name" aria-label="Party name" />
+        <input id="candDesc" placeholder="Description" aria-label="Description" />
 
-        <input id="candImage" placeholder="Image filename (janasena.png)" />
-        <input id="candLogo" placeholder="Logo filename (janasena.png)" />
+        <input id="candImage" placeholder="Image filename (janasena.png)" aria-label="Image file name" />
+        <input id="candLogo" placeholder="Logo filename (janasena.png)" aria-label="Logo file name" />
 
-        <button onclick="addCandidate()">Add Candidate</button>
+        <p>Put image files in the <code>public/images</code> folder and type only the file name.</p>
+        <button type="button" id="addCandidateBtn">Add Candidate</button>
     </div>
 
     <!-- PIE CHART -->
-<div class="box">
-    <h2>Election Results (Pie Chart)</h2>
+    <div class="box">
+        <h2>Election Results (Pie Chart)</h2>
 
-    <select id="resultElectionSelect"></select>
-    <button onclick="loadChart()">Load Pie Chart</button>
+        <select id="resultElectionSelect" aria-label="Election for results"></select>
+        <button type="button" id="loadChartBtn">Load Pie Chart</button>
 
-    <h3 id="winnerText" style="color: yellow; margin-top: 20px;"></h3>
+        <h3 id="winnerText"></h3>
 
-    <canvas id="resultsChart" width="400" height="200"></canvas>
-</div>
+        <div class="chart-wrap">
+            <canvas id="resultsChart" width="400" height="300"></canvas>
+        </div>
+    </div>
 
+<script src="common.js"></script>
 <script>
-const API = "http://localhost:3000";
+const adminKeyInput = document.getElementById("adminKey");
+const statusLine = document.getElementById("status");
 
-// Load elections into dropdowns
-async function loadElections() {
-    const res = await fetch(`${API}/api/elections`);
-    const data = await res.json();
+function setStatus(message, isError) {
+    statusLine.textContent = message || "";
+    statusLine.classList.toggle("is-error", Boolean(isError));
+}
 
-    const sel1 = document.getElementById("electionSelect");
-    const sel2 = document.getElementById("resultElectionSelect");
-
-    sel1.innerHTML = "";
-    sel2.innerHTML = "";
-
-    data.elections.forEach(e => {
-        sel1.innerHTML += `<option value="${e.id}">${e.name}</option>`;
-        sel2.innerHTML += `<option value="${e.id}">${e.name}</option>`;
+// The admin key travels in a header, never in the URL.
+async function adminRequest(path, options = {}) {
+    const res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            "x-admin-key": adminKeyInput.value
+        }
     });
+    return res.json();
+}
+
+function fillSelect(select, elections) {
+    const previous = select.value;
+    select.replaceChildren();
+    elections.forEach(e => {
+        const option = document.createElement("option");
+        option.value = e.id;
+        option.textContent = e.name;
+        select.appendChild(option);
+    });
+    if (elections.some(e => e.id === previous)) select.value = previous;
+}
+
+// Load elections into both dropdowns
+async function loadElections() {
+    try {
+        const res = await fetch(`${API_BASE}/api/elections`);
+        const data = await res.json();
+        if (!data.success) return setStatus("Could not load elections.", true);
+        fillSelect(document.getElementById("electionSelect"), data.elections);
+        fillSelect(document.getElementById("resultElectionSelect"), data.elections);
+    } catch (err) {
+        console.error(err);
+        setStatus("Could not reach the server.", true);
+    }
 }
 loadElections();
 
 // CREATE ELECTION
 async function createElection() {
-    const body = {
-        adminKey: document.getElementById("adminKey").value,
-        id: document.getElementById("electionId").value,
-        name: document.getElementById("electionName").value
-    };
-
-    const res = await fetch(`${API}/api/admin/create-election`, {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(body)
-    });
-
-    const data = await res.json();
-    alert(data.message);
-    loadElections();
+    try {
+        const data = await adminRequest("/api/admin/create-election", {
+            method: "POST",
+            body: JSON.stringify({
+                id: document.getElementById("electionId").value,
+                name: document.getElementById("electionName").value
+            })
+        });
+        setStatus(data.message, !data.success);
+        if (data.success) loadElections();
+    } catch (err) {
+        console.error(err);
+        setStatus("Could not reach the server.", true);
+    }
 }
 
 // ADD CANDIDATE
 async function addCandidate() {
-    const body = {
-        adminKey: document.getElementById("adminKey").value,
-        electionId: document.getElementById("electionSelect").value,
-        candidate: {
-            id: Number(document.getElementById("candId").value),
-            name: document.getElementById("candName").value,
-            party: document.getElementById("candParty").value,
-            description: document.getElementById("candDesc").value,
-            image: document.getElementById("candImage").value,
-            logo: document.getElementById("candLogo").value
-        }
-    };
-
-    const res = await fetch(`${API}/api/admin/add-candidate`, {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(body)
-    });
-
-    const data = await res.json();
-    alert(data.message);
+    try {
+        const data = await adminRequest("/api/admin/add-candidate", {
+            method: "POST",
+            body: JSON.stringify({
+                electionId: document.getElementById("electionSelect").value,
+                candidate: {
+                    id: document.getElementById("candId").value.trim(),
+                    name: document.getElementById("candName").value,
+                    party: document.getElementById("candParty").value,
+                    description: document.getElementById("candDesc").value,
+                    image: document.getElementById("candImage").value,
+                    logo: document.getElementById("candLogo").value
+                }
+            })
+        });
+        setStatus(data.message, !data.success);
+    } catch (err) {
+        console.error(err);
+        setStatus("Could not reach the server.", true);
+    }
 }
+
 let chart;
 async function loadChart() {
     const electionId = document.getElementById("resultElectionSelect").value;
-    const adminKey = document.getElementById("adminKey").value;
+    if (!electionId) return setStatus("Create an election first.", true);
 
-    const res = await fetch(`${API}/api/results?adminKey=${adminKey}&electionId=${electionId}`);
-
-    const data = await res.json();
-
-    if (!data.success) {
-        alert(data.message);
-        return;
+    let data;
+    try {
+        data = await adminRequest(`/api/results?electionId=${encodeURIComponent(electionId)}`);
+    } catch (err) {
+        console.error(err);
+        return setStatus("Could not reach the server.", true);
     }
 
-    // W I N N E R  L O G I C
-    const candidates = data.candidates;
-    const counts = data.counts;
+    if (!data.success) return setStatus(data.message, true);
+    setStatus("");
 
-    let winner = null;
-    let maxVotes = -1;
+    const { candidates, counts, total, leaders } = data;
+    const winnerText = document.getElementById("winnerText");
 
-    candidates.forEach(c => {
-        const votes = counts[c.id] || 0;
-        if (votes > maxVotes) {
-            maxVotes = votes;
-            winner = c;
-        }
-    });
-
-    document.getElementById("winnerText").innerHTML =
-        `Winner: <b>${winner.name}</b> (${winner.party}) — ${maxVotes} votes`;
+    if (total === 0) {
+        winnerText.textContent = "No votes yet";
+    } else {
+        const names = candidates.filter(c => leaders.includes(c.id)).map(c => `${c.name} (${c.party})`);
+        const votes = counts[leaders[0]];
+        winnerText.textContent = leaders.length > 1
+            ? `Tie between ${names.join(" and ")} with ${votes} votes each`
+            : `Winner: ${names[0]} with ${votes} votes`;
+    }
 
     // PIE CHART DATA
     const labels = candidates.map(c => c.name);
     const values = candidates.map(c => counts[c.id] || 0);
+    const colors = candidates.map((_, i) => `hsl(${Math.round((i * 360) / Math.max(candidates.length, 1))} 70% 55%)`);
 
     const ctx = document.getElementById("resultsChart").getContext("2d");
-
     if (chart) chart.destroy();
 
     chart = new Chart(ctx, {
         type: "pie",
         data: {
             labels: labels,
-            datasets: [{
-                data: values,
-                backgroundColor: ["red", "blue", "green", "yellow", "purple"]
-            }]
-        }
+            datasets: [{ data: values, backgroundColor: colors }]
+        },
+        options: { plugins: { legend: { labels: { color: "white" } } } }
     });
 }
 
+document.getElementById("createElectionBtn").addEventListener("click", createElection);
+document.getElementById("addCandidateBtn").addEventListener("click", addCandidate);
+document.getElementById("loadChartBtn").addEventListener("click", loadChart);
 </script>
 
 </body>
