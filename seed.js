@@ -1,34 +1,30 @@
 // seed.js
+// Adds a sample election to an empty database.
+//   node seed.js            seed only if there are no elections yet
+//   node seed.js --reset    DELETE all users, elections, candidates and votes, then seed
+// Demo voters (voter1, voter2) are created only if SEED_DEMO_PASSWORD is set (8+ characters).
 require("dotenv").config();
 const mongoose = require("mongoose");
+const { User, Election, Candidate, Vote } = require("./models");
+const { hashPassword } = require("./lib/auth");
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/online_voting";
-
-const userSchema = new mongoose.Schema({ username: String, password: String });
-const electionSchema = new mongoose.Schema({ id: String, name: String });
-const candidateSchema = new mongoose.Schema({
-  electionId: String,
-  id: String,
-  name: String,
-  party: String,
-  description: String,
-  image: String,
-  logo: String
-});
-
-const User = mongoose.model("User", userSchema);
-const Election = mongoose.model("Election", electionSchema);
-const Candidate = mongoose.model("Candidate", candidateSchema);
+const reset = process.argv.includes("--reset");
+const demoPassword = process.env.SEED_DEMO_PASSWORD || "";
 
 async function run() {
-  console.log("Connecting to MongoDB:", MONGO_URI);
-  await mongoose.connect(MONGO_URI);           // no useNewUrlParser/useUnifiedTopology here
+  console.log("Connecting to MongoDB...");
+  await mongoose.connect(MONGO_URI);
   console.log("Connected");
 
-  // Optional: remove previous test data (safe for dev only)
-  await User.deleteMany({});
-  await Election.deleteMany({});
-  await Candidate.deleteMany({});
+  if (reset) {
+    console.log("--reset given: deleting all users, elections, candidates and votes.");
+    await Promise.all([User.deleteMany({}), Election.deleteMany({}), Candidate.deleteMany({}), Vote.deleteMany({})]);
+  } else if (await Election.countDocuments()) {
+    console.log("The database already has elections. Nothing changed. Use --reset to wipe it and seed again.");
+    await mongoose.disconnect();
+    return;
+  }
 
   console.log("Inserting seed data...");
 
@@ -67,17 +63,22 @@ async function run() {
     }
   ]);
 
-  await User.create({ username: "satish", password: "12" });
-  await User.create({ username: "vamsi", password: "12" });
+  if (demoPassword.length >= 8) {
+    const password = await hashPassword(demoPassword);
+    await User.create([
+      { username: "voter1", password },
+      { username: "voter2", password }
+    ]);
+    console.log("Created demo voters voter1 and voter2 with the password from SEED_DEMO_PASSWORD.");
+  } else {
+    console.log("No demo voters created. Set SEED_DEMO_PASSWORD (8+ characters) to create them, or sign up in the app.");
+  }
 
-  console.log("Seed finished — disconnecting.");
+  console.log("Seed finished.");
   await mongoose.disconnect();
-  console.log("Done.");
 }
 
-run().catch(err => {
-  console.error("Seed error:", err);
+run().catch((err) => {
+  console.error("Seed error:", err.message);
   process.exit(1);
 });
-
-
