@@ -1,152 +1,137 @@
 # Online Voting System
 
-A secure, full-stack web application for online voting with support for multiple elections and real-time results tracking.
+A full-stack web app for online voting. Voters sign up, log in, cast one vote per election and then watch live results. An admin panel creates elections and candidates.
 
 ## Features
 
-- **User Authentication**: Secure login system with username/password validation
-- **Multiple Elections**: Support for multiple simultaneous elections (e.g., Andhra, Telangana)
-- **Vote Casting**: Intuitive interface for users to cast votes
-- **Results Dashboard**: View real-time voting results
-- **Admin Panel**: Manage elections and candidates
-- **MongoDB Integration**: Persistent data storage with MongoDB
-- **CORS Support**: Cross-origin resource sharing enabled for local development
+- **Accounts**: sign up and log in. Passwords are stored as salted scrypt hashes.
+- **Multiple elections**: pick an election from a dropdown.
+- **One vote per election**: enforced by a unique database index, and by the server, which takes your name from your login token.
+- **Live results**: after you vote, a results panel shows votes, percentages, the leading candidate and your own choice. It refreshes every 5 seconds. Your vote is remembered if you reload the page.
+- **Admin panel** (`/admin.html`): create elections, add candidates and view a pie chart of the results.
 
-## Tech Stack
+## Tech stack
 
-- **Backend**: Node.js with Express.js
-- **Database**: MongoDB with Mongoose ODM
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript
-- **Additional Libraries**: 
-  - `cors` - Cross-Origin Resource Sharing
-  - `dotenv` - Environment variable management
-  - `nodemon` - Development server auto-reload
+- **Backend**: Node.js, Express 5
+- **Database**: MongoDB with Mongoose
+- **Frontend**: HTML, CSS and plain JavaScript
 
-## Project Structure
+## Project structure
 
 ```
-online voting system/
-├── server.js           # Express server and API endpoints
-├── script.js          # Frontend voting logic
-├── login.js           # Authentication logic
-├── index.html         # Main voting dashboard
-├── login.html         # Login page
-├── admin.html         # Admin panel
-├── style.css          # Stylesheet
-├── seed.js            # Database seeding script
-├── data.json          # Initial data for seeding
-├── package.json       # Project dependencies
-├── public/            # Static files
-│   └── images/        # Image assets
-└── README.md          # This file
+├── server.js          Express server and API
+├── models.js          Mongoose models (shared with seed.js)
+├── lib/auth.js        Password hashing and login tokens
+├── seed.js            Adds a sample election
+├── test/              Tests for hashing and tokens
+├── public/            Everything the browser loads
+│   ├── index.html     Voting page and live results
+│   ├── login.html     Sign in and sign up
+│   ├── admin.html     Admin panel
+│   ├── script.js      Voting page logic
+│   ├── login.js       Login page logic
+│   ├── common.js      Shared settings
+│   ├── style.css
+│   └── images/        Candidate and party images
+├── .env.example       Template for your .env
+└── package.json
 ```
 
-## Installation
+## Setup
 
-1. **Clone/Download the project**
-   ```bash
-   cd "online voting system"
-   ```
+1. Install Node.js 18 or newer and MongoDB.
 
-2. **Install dependencies**
+2. Install the packages:
+
    ```bash
    npm install
    ```
 
-3. **Set up environment variables**
-   Create a `.env` file in the root directory:
-   ```env
-   PORT=3000
-   MONGO_URI=mongodb://localhost:27017/online_voting
-   ADMIN_KEY=secret123
-   ```
+3. Create your settings file and edit it:
 
-4. **Ensure MongoDB is running**
-   - Local MongoDB instance should be running on `localhost:27017`
-   - Or update `MONGO_URI` to point to your MongoDB instance
-
-## Getting Started
-
-1. **Seed the database** (optional, if you have initial data)
    ```bash
-   node seed.js
+   cp .env.example .env
    ```
 
-2. **Start the server**
+   | Variable | Required | Meaning |
+   | --- | --- | --- |
+   | `ADMIN_KEY` | Yes | Password for the admin panel. At least 12 characters. The server will not start with a short key or the old default. |
+   | `MONGO_URI` | No | MongoDB address. Default `mongodb://127.0.0.1:27017/online_voting`. |
+   | `PORT` | No | Server port. Default `3000`. |
+   | `SESSION_SECRET` | No | Signs login tokens. If empty, a random one is made at each start and everyone has to log in again. |
+   | `ALLOWED_ORIGINS` | No | Extra browser origins allowed to call the API, comma separated. |
+
+   Never commit `.env`. It is listed in `.gitignore`.
+
+4. Make sure MongoDB is running.
+
+5. Optional: add a sample election.
+
+   ```bash
+   npm run seed
+   ```
+
+   The seed only runs on an empty database. `node seed.js --reset` deletes all users, elections, candidates and votes first. To also create two demo voters (`voter1` and `voter2`), set `SEED_DEMO_PASSWORD` to a password of 8 or more characters before seeding.
+
+6. Start the server:
+
    ```bash
    npm start
    ```
-   Or with auto-reload during development:
-   ```bash
-   npx nodemon server.js
-   ```
 
-3. **Open in browser**
-   - Navigate to `http://localhost:3000`
-   - Or `http://127.0.0.1:5500` if using Live Server
+   For auto-reload while developing, use `npm run dev`.
 
-## Usage
+7. Open `http://localhost:3000`.
 
-### User Workflow
-1. **Login**: Enter credentials on the login page
-2. **Select Election**: Choose from available elections
-3. **Cast Vote**: Select a candidate and submit your vote
-4. **View Results**: See real-time voting results after voting
+## Using the app
 
-### Admin Functions
-- Access the admin panel at `/admin.html`
-- Create and manage elections
-- Add candidates to elections
-- View voting statistics
+**Voters**
 
-## API Endpoints
+1. Sign up (username 3-30 characters of letters, numbers, `.`, `-` or `_`; password 8 or more characters), then sign in.
+2. Choose an election and press **Vote** on a candidate. You cannot change your vote.
+3. Live results appear below the candidates and update automatically.
 
-- `POST /api/auth/register` - Register a new user
-- `POST /api/auth/login` - User login
-- `GET /api/elections` - Get all elections
-- `GET /api/candidates/:electionId` - Get candidates for an election
-- `POST /api/votes` - Cast a vote
-- `GET /api/results/:electionId` - Get voting results
+**Admin**
 
-## Configuration
+1. Open `/admin.html` and enter your `ADMIN_KEY`.
+2. Create an election, then add candidates. Put image files in `public/images` and type only the file name.
+3. Pick an election and press **Load Pie Chart** to see the results.
 
-### Environment Variables
-- `PORT` - Server port (default: 3000)
-- `MONGO_URI` - MongoDB connection string
-- `ADMIN_KEY` - Admin authentication key
+## API
 
-### CORS Origins
-Allowed origins are configured for local development:
-- `http://127.0.0.1:5500`
-- `http://localhost:5500`
-- `null` (for file:// protocol)
+Voter routes need the header `Authorization: Bearer <token>`, which `POST /api/auth/login` returns. Admin routes need the header `x-admin-key: <ADMIN_KEY>`.
 
-## Development
+| Method and path | Access | Purpose |
+| --- | --- | --- |
+| `POST /api/auth/signup` | Public | Create an account |
+| `POST /api/auth/login` | Public | Log in and get a token |
+| `GET /api/elections` | Public | List elections |
+| `GET /api/candidates?electionId=` | Public | List candidates for an election |
+| `POST /api/vote` | Voter | Cast a vote |
+| `GET /api/vote/status?electionId=` | Voter | Whether you have voted, and for whom |
+| `GET /api/results/user?electionId=` | Voter, after voting | Live results |
+| `GET /api/results?electionId=` | Admin | Results for the admin panel |
+| `POST /api/admin/create-election` | Admin | Create an election |
+| `POST /api/admin/add-candidate` | Admin | Add a candidate |
+| `POST /api/admin/delete-candidate` | Admin | Remove a candidate that has no votes |
 
-### Running with Auto-Reload
+## Security notes
+
+- Passwords are hashed with scrypt. Accounts created before hashing was added still work and are upgraded the first time they log in.
+- Login accepts text only, and failed attempts are limited to 10 per 15 minutes for each IP address and username.
+- Login tokens are signed and expire after 2 hours.
+- The admin key is compared in constant time and is never sent in a URL.
+- The page code builds elements with text, so candidate names cannot inject HTML.
+- An earlier version of this project committed its `.env` file, which held the old default admin key. Git history still contains it, so use a new `ADMIN_KEY` and never reuse the old one.
+
+## Tests
+
 ```bash
-npx nodemon server.js
+npm test
 ```
 
-### Database Management
-- Seed database: `node seed.js`
-- View data: Check MongoDB directly or through MongoDB Compass
-
-## Browser Support
-
-- Chrome/Chromium (recommended)
-- Firefox
-- Safari
-- Edge
+Runs the tests for password hashing and login tokens with Node's built-in test runner.
 
 ## License
 
 ISC
-
-## Author
-
-Created for online voting purposes.
-
----
-
-For issues or questions, please check the project files or contact the development team.
