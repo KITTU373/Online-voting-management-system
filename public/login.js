@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:3000";
+// API_BASE comes from common.js
 
 // Elements
 const signInBtn = document.getElementById("signInBtn");
@@ -34,6 +34,12 @@ signUpForm.addEventListener("submit", async (e) => {
     const password = document.getElementById("registerPassword").value;
 
     registerError.textContent = "";
+
+    if (password.length < 8) {
+        registerError.style.color = "#ff4b2b";
+        registerError.textContent = "Password must be at least 8 characters.";
+        return;
+    }
 
     try {
         const res = await fetch(`${API_BASE}/api/auth/signup`, {
@@ -86,7 +92,7 @@ signInForm.addEventListener("submit", async (e) => {
         // Save logged in user on frontend
         sessionStorage.setItem("isLoggedIn", "true");
         sessionStorage.setItem("currentUser", data.username);
-        
+        sessionStorage.setItem("token", data.token);
 
         window.location.href = "index.html";   // go to voting page
     } catch (err) {

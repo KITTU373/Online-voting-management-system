@@ -258,3 +258,117 @@ body.voting-page {
   margin-bottom: 5px;
   font-size: 14px;
 }
+
+/* Accessibility helper */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Candidate card layout and voted state */
+.candidate-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.candidate-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.candidate-party-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.candidate-card.is-choice {
+  outline: 2px solid #ff7b00;
+}
+
+.vote-message {
+  min-height: 1.2em;
+  margin: 0 0 12px 0;
+  color: lightgreen;
+}
+
+.vote-message.is-error {
+  color: #ff4b2b;
+}
+
+/* Live results */
+.results-section {
+  margin-top: 30px;
+}
+
+.results-meta {
+  font-size: 13px;
+  opacity: 0.75;
+  margin: 0 0 12px 0;
+}
+
+.result-row {
+  padding: 10px 12px;
+}
+
+.result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.result-name small {
+  opacity: 0.7;
+}
+
+.result-votes {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.result-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: #3a3a3a;
+  font-size: 12px;
+}
+
+.result-tag.is-mine {
+  background: #ff7b00;
+  color: #111;
+}
+
+.result-bar {
+  height: 10px;
+  margin-top: 8px;
+  background: #333;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.result-bar span {
+  display: block;
+  height: 100%;
+  background: #888;
+  border-radius: 5px;
+  transition: width 0.4s ease;
+}
+
+.result-row.is-leader .result-bar span {
+  background: #ff7b00;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-bar span {
+    transition: none;
+  }
+}

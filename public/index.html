@@ -12,7 +12,6 @@
     <div class="user-info">
       <span id="welcomeUser"></span>
       <button id="logoutBtn" class="btn-logout">Logout</button>
-
     </div>
   </header>
 
@@ -21,23 +20,31 @@
     <section class="instructions">
       <h2>Select Election</h2>
       <p>
-        Choose an election (Andhra or Telangana), cast your vote, then you can see the
-        results for that election.
+        Choose an election and cast your vote. Once you have voted, live results for that
+        election appear on this page and update automatically.
       </p>
 
       <!-- DROPDOWN TO PICK ELECTION -->
+      <label for="electionSelect" class="visually-hidden">Election</label>
       <select id="electionSelect"></select>
     </section>
 
     <!-- CANDIDATES LIST -->
     <section class="candidates-section">
       <h2 id="electionTitle">Candidates</h2>
+      <p id="voteMessage" class="vote-message" role="status"></p>
       <div id="candidateList" class="candidate-grid"></div>
     </section>
 
+    <!-- LIVE RESULTS (shown after the user has voted) -->
+    <section class="results-section" id="resultsSection" hidden>
+      <h2>Live results</h2>
+      <p id="resultsMeta" class="results-meta" aria-live="polite"></p>
+      <ul id="resultsList" class="results-list"></ul>
+    </section>
   </main>
 
-  <!-- Voting page JS -->
+  <script src="common.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
