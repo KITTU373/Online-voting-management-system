@@ -1,0 +1,28 @@
+# Start everything with:   docker compose up --build
+# Needs a .env file (or exported variables) with BALLOT_KEY. See .env.example.
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "3000:3000"
+    environment:
+      MONGO_URI: mongodb://mongo:27017/online_voting
+      BALLOT_KEY: ${BALLOT_KEY:?Set BALLOT_KEY in .env, see .env.example}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      ALLOW_OPEN_SIGNUP: ${ALLOW_OPEN_SIGNUP:-false}
+    volumes:
+      - uploads:/app/uploads
+
+volumes:
+  mongo-data:
+  uploads:
