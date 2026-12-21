@@ -1,239 +1,209 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel - Online Voting System</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            padding: 20px;
-            background: #111;
-            color: white;
-        }
-        .box {
-            background: #222;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 25px;
-        }
-        input, select {
-            padding: 8px;
-            margin: 5px;
-            width: 250px;
-            max-width: 100%;
-            border-radius: 5px;
-            border: none;
-        }
-        button {
-            padding: 10px 20px;
-            background: orange;
-            border: none;
-            margin-top: 10px;
-            cursor: pointer;
-            border-radius: 5px;
-        }
-        button:hover { background: orangered; }
-        #status { min-height: 1.2em; color: lightgreen; }
-        #status.is-error { color: #ff4b2b; }
-        #winnerText { color: yellow; margin-top: 20px; }
-        .chart-wrap { max-width: 520px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Online Voting System</title>
+  <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
-
+  <header class="bar">
     <h1>Admin Panel</h1>
-    <p id="status" role="status"></p>
-
-    <!-- ADMIN KEY -->
-    <div class="box">
-        <h2>Admin Authentication</h2>
-        <input id="adminKey" type="password" placeholder="Enter your ADMIN_KEY" autocomplete="off" aria-label="Admin key" />
+    <div id="whoami" hidden>
+      <span id="whoText"></span>
+      <button type="button" class="btn-ghost" id="logoutBtn">Log out</button>
     </div>
+  </header>
 
-    <!-- CREATE ELECTION -->
-    <div class="box">
-        <h2>Create New Election</h2>
-        <input id="electionId" placeholder="Election ID (e.g., andhra)" aria-label="Election ID" />
-        <input id="electionName" placeholder="Election Name (e.g., Andhra Elections)" aria-label="Election name" />
-        <button type="button" id="createElectionBtn">Create Election</button>
-    </div>
+  <main>
+    <p id="status" class="status" role="status"></p>
 
-    <!-- ADD CANDIDATE -->
-    <div class="box">
-        <h2>Add Candidate to Election</h2>
+    <!-- LOGIN -->
+    <section id="loginBox" class="card narrow">
+      <h2>Admin login</h2>
+      <form id="loginForm">
+        <label for="adminUser">Username</label>
+        <input id="adminUser" type="text" autocomplete="username" required />
+        <label for="adminPass">Password</label>
+        <input id="adminPass" type="password" autocomplete="current-password" required />
+        <button type="submit">Log in</button>
+      </form>
+      <p class="hint">Admin accounts are made with <code>npm run create-admin</code> on the server.</p>
+    </section>
 
-        <select id="electionSelect" aria-label="Election"></select><br>
+    <div id="app" hidden>
+      <nav class="tabs" aria-label="Sections">
+        <button type="button" data-tab="elections" class="active">Elections</button>
+        <button type="button" data-tab="voters">Voters</button>
+        <button type="button" data-tab="results">Results</button>
+        <button type="button" data-tab="admins" id="adminsTabBtn">Admins</button>
+        <button type="button" data-tab="audit">Audit log</button>
+      </nav>
 
-        <input id="candId" placeholder="Candidate ID (number)" aria-label="Candidate ID" />
-        <input id="candName" placeholder="Candidate Name" aria-label="Candidate name" />
-        <input id="candParty" placeholder="Party Name" aria-label="Party name" />
-        <input id="candDesc" placeholder="Description" aria-label="Description" />
-
-        <input id="candImage" placeholder="Image filename (janasena.png)" aria-label="Image file name" />
-        <input id="candLogo" placeholder="Logo filename (janasena.png)" aria-label="Logo file name" />
-
-        <p>Put image files in the <code>public/images</code> folder and type only the file name.</p>
-        <button type="button" id="addCandidateBtn">Add Candidate</button>
-    </div>
-
-    <!-- PIE CHART -->
-    <div class="box">
-        <h2>Election Results (Pie Chart)</h2>
-
-        <select id="resultElectionSelect" aria-label="Election for results"></select>
-        <button type="button" id="loadChartBtn">Load Pie Chart</button>
-
-        <h3 id="winnerText"></h3>
-
-        <div class="chart-wrap">
-            <canvas id="resultsChart" width="400" height="300"></canvas>
+      <!-- ELECTIONS -->
+      <section data-panel="elections">
+        <div class="card">
+          <h2>Elections</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Election</th><th>Status</th><th>Opens</th><th>Closes</th><th>Candidates</th><th>Voters registered</th><th>Ballots</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="electionRows"></tbody>
+            </table>
+          </div>
         </div>
+
+        <div class="card">
+          <h2>Create election</h2>
+          <form id="createElectionForm" class="grid">
+            <div><label for="eId">Election ID</label><input id="eId" placeholder="andhra-2027" maxlength="40" required /></div>
+            <div><label for="eName">Name</label><input id="eName" placeholder="Andhra Elections" maxlength="120" required /></div>
+            <div class="wide"><label for="eDesc">Description (optional)</label><input id="eDesc" maxlength="500" /></div>
+            <div><label for="eOpens">Voting opens</label><input id="eOpens" type="datetime-local" required /></div>
+            <div><label for="eCloses">Voting closes</label><input id="eCloses" type="datetime-local" required /></div>
+            <div>
+              <label for="eVisibility">Results</label>
+              <select id="eVisibility">
+                <option value="after_close">Show after voting closes</option>
+                <option value="live">Show live while voting</option>
+              </select>
+            </div>
+            <div>
+              <label for="eAccess">Who can vote</label>
+              <select id="eAccess">
+                <option value="roll">Only voters on the voter list</option>
+                <option value="open">Any registered account</option>
+              </select>
+            </div>
+          </form>
+          <button type="submit" form="createElectionForm">Create election</button>
+          <p class="hint">Times are in your local time zone. After creating it, add candidates, then import the voter list.</p>
+        </div>
+
+        <div class="card">
+          <h2>Candidates</h2>
+          <label for="candElection">Election</label>
+          <select id="candElection"></select>
+          <ul id="candList" class="plain-list"></ul>
+
+          <h3>Add a candidate</h3>
+          <form id="addCandidateForm" class="grid">
+            <div><label for="candId">Candidate ID</label><input id="candId" placeholder="1" maxlength="40" required /></div>
+            <div><label for="candName">Name</label><input id="candName" maxlength="120" required /></div>
+            <div><label for="candParty">Party</label><input id="candParty" maxlength="120" /></div>
+            <div><label for="candDesc">Description</label><input id="candDesc" maxlength="500" /></div>
+            <div><label for="candImageFile">Photo (PNG, JPEG, GIF or WebP, up to 2 MB)</label><input id="candImageFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" /></div>
+            <div><label for="candLogoFile">Party logo</label><input id="candLogoFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" /></div>
+          </form>
+          <button type="submit" form="addCandidateForm">Add candidate</button>
+          <p class="hint">Candidates can only be added or removed before voting opens.</p>
+        </div>
+      </section>
+
+      <!-- VOTERS -->
+      <section data-panel="voters" hidden>
+        <div class="card">
+          <h2>Voter list</h2>
+          <label for="voterElection">Election</label>
+          <select id="voterElection"></select>
+
+          <h3>Add voters</h3>
+          <label for="voterPaste">One voter per line: <code>voter ID, name</code> (the name is optional)</label>
+          <textarea id="voterPaste" rows="6" placeholder="21CS001, Asha Rao&#10;21CS002, Ravi Kumar"></textarea>
+          <button type="button" id="importBtn">Add voters and make codes</button>
+
+          <div id="codesBox" hidden>
+            <h3>One-time registration codes</h3>
+            <p class="warn">These codes are shown only now. Copy or download them, then hand each voter their own code.</p>
+            <div class="table-wrap"><table><thead><tr><th>Voter ID</th><th>Name</th><th>Code</th></tr></thead><tbody id="codeRows"></tbody></table></div>
+            <button type="button" id="copyCodes">Copy all</button>
+            <button type="button" id="downloadCodes">Download CSV</button>
+          </div>
+
+          <h3>Voters in this election</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Voter ID</th><th>Name</th><th>Registered</th><th>Voted</th><th>Actions</th></tr></thead>
+              <tbody id="voterRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Forgotten password</h2>
+          <form id="resetForm" class="inline">
+            <label for="resetUser" class="visually-hidden">Voter username</label>
+            <input id="resetUser" placeholder="Voter's username" required />
+            <button type="submit">Make reset code</button>
+          </form>
+          <p id="resetResult" class="result" hidden></p>
+          <p class="hint">Give the code to the voter. It works once and lasts one hour.</p>
+        </div>
+      </section>
+
+      <!-- RESULTS -->
+      <section data-panel="results" hidden>
+        <div class="card">
+          <h2>Results</h2>
+          <label for="resultElection">Election</label>
+          <select id="resultElection"></select>
+          <button type="button" id="loadResultsBtn">Load results</button>
+          <p id="resultSummary" class="result"></p>
+          <div class="results-layout">
+            <canvas id="pie" width="320" height="320" role="img" aria-label="Pie chart of votes"></canvas>
+            <ul id="resultList" class="legend"></ul>
+          </div>
+          <p class="hint">Admins can see counts at any time. Voters see them according to the election's results setting.</p>
+        </div>
+      </section>
+
+      <!-- ADMINS -->
+      <section data-panel="admins" hidden>
+        <div class="card narrow">
+          <h2>Add an admin</h2>
+          <form id="adminForm">
+            <label for="newAdminUser">Username</label>
+            <input id="newAdminUser" maxlength="30" required />
+            <label for="newAdminPass">Password (at least 12 characters)</label>
+            <input id="newAdminPass" type="password" minlength="12" maxlength="128" autocomplete="new-password" required />
+            <label for="newAdminRole">Role</label>
+            <select id="newAdminRole"><option value="admin">Admin</option><option value="superadmin">Super admin</option></select>
+            <button type="submit">Add admin</button>
+          </form>
+        </div>
+        <div class="card narrow">
+          <h2>Change my password</h2>
+          <form id="passwordForm">
+            <label for="curPass">Current password</label>
+            <input id="curPass" type="password" autocomplete="current-password" required />
+            <label for="newPass">New password (at least 12 characters)</label>
+            <input id="newPass" type="password" minlength="12" maxlength="128" autocomplete="new-password" required />
+            <button type="submit">Change password</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- AUDIT LOG -->
+      <section data-panel="audit" hidden>
+        <div class="card">
+          <h2>Audit log</h2>
+          <p class="hint">Every admin action is written here with the hash of the entry before it. If an entry is edited or removed, the check below fails.</p>
+          <button type="button" id="verifyAuditBtn">Check the log is intact</button>
+          <button type="button" class="btn-ghost" id="refreshAuditBtn">Refresh</button>
+          <p id="auditResult" class="result" hidden></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Time</th><th>Who</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+              <tbody id="auditRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </div>
+  </main>
 
-<script src="common.js"></script>
-<script>
-const adminKeyInput = document.getElementById("adminKey");
-const statusLine = document.getElementById("status");
-
-function setStatus(message, isError) {
-    statusLine.textContent = message || "";
-    statusLine.classList.toggle("is-error", Boolean(isError));
-}
-
-// The admin key travels in a header, never in the URL.
-async function adminRequest(path, options = {}) {
-    const res = await fetch(`${API_BASE}${path}`, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            "x-admin-key": adminKeyInput.value
-        }
-    });
-    return res.json();
-}
-
-function fillSelect(select, elections) {
-    const previous = select.value;
-    select.replaceChildren();
-    elections.forEach(e => {
-        const option = document.createElement("option");
-        option.value = e.id;
-        option.textContent = e.name;
-        select.appendChild(option);
-    });
-    if (elections.some(e => e.id === previous)) select.value = previous;
-}
-
-// Load elections into both dropdowns
-async function loadElections() {
-    try {
-        const res = await fetch(`${API_BASE}/api/elections`);
-        const data = await res.json();
-        if (!data.success) return setStatus("Could not load elections.", true);
-        fillSelect(document.getElementById("electionSelect"), data.elections);
-        fillSelect(document.getElementById("resultElectionSelect"), data.elections);
-    } catch (err) {
-        console.error(err);
-        setStatus("Could not reach the server.", true);
-    }
-}
-loadElections();
-
-// CREATE ELECTION
-async function createElection() {
-    try {
-        const data = await adminRequest("/api/admin/create-election", {
-            method: "POST",
-            body: JSON.stringify({
-                id: document.getElementById("electionId").value,
-                name: document.getElementById("electionName").value
-            })
-        });
-        setStatus(data.message, !data.success);
-        if (data.success) loadElections();
-    } catch (err) {
-        console.error(err);
-        setStatus("Could not reach the server.", true);
-    }
-}
-
-// ADD CANDIDATE
-async function addCandidate() {
-    try {
-        const data = await adminRequest("/api/admin/add-candidate", {
-            method: "POST",
-            body: JSON.stringify({
-                electionId: document.getElementById("electionSelect").value,
-                candidate: {
-                    id: document.getElementById("candId").value.trim(),
-                    name: document.getElementById("candName").value,
-                    party: document.getElementById("candParty").value,
-                    description: document.getElementById("candDesc").value,
-                    image: document.getElementById("candImage").value,
-                    logo: document.getElementById("candLogo").value
-                }
-            })
-        });
-        setStatus(data.message, !data.success);
-    } catch (err) {
-        console.error(err);
-        setStatus("Could not reach the server.", true);
-    }
-}
-
-let chart;
-async function loadChart() {
-    const electionId = document.getElementById("resultElectionSelect").value;
-    if (!electionId) return setStatus("Create an election first.", true);
-
-    let data;
-    try {
-        data = await adminRequest(`/api/results?electionId=${encodeURIComponent(electionId)}`);
-    } catch (err) {
-        console.error(err);
-        return setStatus("Could not reach the server.", true);
-    }
-
-    if (!data.success) return setStatus(data.message, true);
-    setStatus("");
-
-    const { candidates, counts, total, leaders } = data;
-    const winnerText = document.getElementById("winnerText");
-
-    if (total === 0) {
-        winnerText.textContent = "No votes yet";
-    } else {
-        const names = candidates.filter(c => leaders.includes(c.id)).map(c => `${c.name} (${c.party})`);
-        const votes = counts[leaders[0]];
-        winnerText.textContent = leaders.length > 1
-            ? `Tie between ${names.join(" and ")} with ${votes} votes each`
-            : `Winner: ${names[0]} with ${votes} votes`;
-    }
-
-    // PIE CHART DATA
-    const labels = candidates.map(c => c.name);
-    const values = candidates.map(c => counts[c.id] || 0);
-    const colors = candidates.map((_, i) => `hsl(${Math.round((i * 360) / Math.max(candidates.length, 1))} 70% 55%)`);
-
-    const ctx = document.getElementById("resultsChart").getContext("2d");
-    if (chart) chart.destroy();
-
-    chart = new Chart(ctx, {
-        type: "pie",
-        data: {
-            labels: labels,
-            datasets: [{ data: values, backgroundColor: colors }]
-        },
-        options: { plugins: { legend: { labels: { color: "white" } } } }
-    });
-}
-
-document.getElementById("createElectionBtn").addEventListener("click", createElection);
-document.getElementById("addCandidateBtn").addEventListener("click", addCandidate);
-document.getElementById("loadChartBtn").addEventListener("click", loadChart);
-</script>
-
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
 </body>
 </html>

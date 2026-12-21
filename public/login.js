@@ -1,103 +1,106 @@
+// Login page: sign in, sign up with a registration code, and reset a password.
 // API_BASE comes from common.js
 
-// Elements
-const signInBtn = document.getElementById("signInBtn");
-const signUpBtn = document.getElementById("signUpBtn");
-const signInForm = document.getElementById("signInForm");
-const signUpForm = document.getElementById("signUpForm");
+const tabs = {
+  signin: { form: document.getElementById("signInForm"), button: document.getElementById("signInBtn") },
+  signup: { form: document.getElementById("signUpForm"), button: document.getElementById("signUpBtn") },
+  reset: { form: document.getElementById("resetForm"), button: null }
+};
 const loginError = document.getElementById("loginError");
 const registerError = document.getElementById("registerError");
+const resetError = document.getElementById("resetError");
 
-// Switch forms
-signInBtn.addEventListener("click", () => {
-    signInForm.style.display = "block";
-    signUpForm.style.display = "none";
-    signInBtn.classList.add("active");
-    signUpBtn.classList.remove("active");
-    loginError.textContent = "";
-    registerError.textContent = "";
+function setMessage(el, message, ok) {
+  el.textContent = message || "";
+  el.classList.toggle("is-ok", Boolean(ok));
+}
+
+function show(name) {
+  Object.entries(tabs).forEach(([key, { form, button }]) => {
+    form.hidden = key !== name;
+    if (button) button.classList.toggle("active", key === name);
+  });
+  [loginError, registerError, resetError].forEach((el) => setMessage(el, ""));
+}
+
+tabs.signin.button.addEventListener("click", () => show("signin"));
+tabs.signup.button.addEventListener("click", () => show("signup"));
+document.getElementById("forgotLink").addEventListener("click", () => show("reset"));
+document.getElementById("backToSignIn").addEventListener("click", () => show("signin"));
+
+async function postJson(path, body) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+// SIGN UP
+tabs.signup.form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("registerUsername").value.trim();
+  setMessage(registerError, "");
+  try {
+    const data = await postJson("/api/auth/signup", {
+      voterId: document.getElementById("registerVoterId").value.trim(),
+      code: document.getElementById("registerCode").value.trim(),
+      username,
+      password: document.getElementById("registerPassword").value
+    });
+    if (!data.success) return setMessage(registerError, data.message || "Registration failed.");
+
+    tabs.signup.form.reset();
+    show("signin");
+    document.getElementById("loginUsername").value = username;
+    setMessage(loginError, "Registration successful. Please sign in.", true);
+  } catch (err) {
+    console.error(err);
+    setMessage(registerError, "Error connecting to server.");
+  }
 });
 
-signUpBtn.addEventListener("click", () => {
-    signInForm.style.display = "none";
-    signUpForm.style.display = "block";
-    signUpBtn.classList.add("active");
-    signInBtn.classList.remove("active");
-    loginError.textContent = "";
-    registerError.textContent = "";
+// SIGN IN
+tabs.signin.form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  setMessage(loginError, "");
+  try {
+    const data = await postJson("/api/auth/login", {
+      username: document.getElementById("loginUsername").value.trim(),
+      password: document.getElementById("loginPassword").value
+    });
+    if (!data.success) return setMessage(loginError, data.message || "Login failed.");
+
+    sessionStorage.setItem("isLoggedIn", "true");
+    sessionStorage.setItem("currentUser", data.username);
+    sessionStorage.setItem("token", data.token);
+    window.location.href = "index.html";
+  } catch (err) {
+    console.error(err);
+    setMessage(loginError, "Error connecting to server.");
+  }
 });
 
-// SIGN UP  ->  backend
-signUpForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const username = document.getElementById("registerUsername").value.trim();
-    const password = document.getElementById("registerPassword").value;
+// RESET PASSWORD
+tabs.reset.form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("resetUsername").value.trim();
+  setMessage(resetError, "");
+  try {
+    const data = await postJson("/api/auth/reset-password", {
+      username,
+      code: document.getElementById("resetCode").value.trim(),
+      newPassword: document.getElementById("resetPassword").value
+    });
+    if (!data.success) return setMessage(resetError, data.message || "Could not change the password.");
 
-    registerError.textContent = "";
-
-    if (password.length < 8) {
-        registerError.style.color = "#ff4b2b";
-        registerError.textContent = "Password must be at least 8 characters.";
-        return;
-    }
-
-    try {
-        const res = await fetch(`${API_BASE}/api/auth/signup`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password })
-        });
-
-        const data = await res.json();
-
-        if (!data.success) {
-            registerError.style.color = "#ff4b2b";
-            registerError.textContent = data.message || "Registration failed.";
-            return;
-        }
-
-        registerError.style.color = "lightgreen";
-        registerError.textContent = "Registration successful! Please sign in.";
-        signInBtn.click();
-    } catch (err) {
-        console.error(err);
-        registerError.style.color = "#ff4b2b";
-        registerError.textContent = "Error connecting to server.";
-    }
-});
-
-// SIGN IN  ->  backend
-signInForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const username = document.getElementById("loginUsername").value.trim();
-    const password = document.getElementById("loginPassword").value;
-
-    loginError.textContent = "";
-
-    try {
-        const res = await fetch(`${API_BASE}/api/auth/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password })
-        });
-
-        const data = await res.json();
-
-        if (!data.success) {
-            loginError.style.color = "#ff4b2b";
-            loginError.textContent = data.message || "Login failed.";
-            return;
-        }
-
-        // Save logged in user on frontend
-        sessionStorage.setItem("isLoggedIn", "true");
-        sessionStorage.setItem("currentUser", data.username);
-        sessionStorage.setItem("token", data.token);
-
-        window.location.href = "index.html";   // go to voting page
-    } catch (err) {
-        console.error(err);
-        loginError.style.color = "#ff4b2b";
-        loginError.textContent = "Error connecting to server.";
-    }
+    tabs.reset.form.reset();
+    show("signin");
+    document.getElementById("loginUsername").value = username;
+    setMessage(loginError, "Password changed. Please sign in.", true);
+  } catch (err) {
+    console.error(err);
+    setMessage(resetError, "Error connecting to server.");
+  }
 });

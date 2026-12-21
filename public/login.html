@@ -13,8 +13,8 @@
     <h2>Online Voting System</h2>
 
     <div class="btn-switch">
-      <button id="signInBtn" class="active">Sign In</button>
-      <button id="signUpBtn">Sign Up</button>
+      <button type="button" id="signInBtn" class="active">Sign In</button>
+      <button type="button" id="signUpBtn">Sign Up</button>
     </div>
 
     <!-- Sign In Form -->
@@ -22,15 +22,30 @@
       <input type="text" id="loginUsername" placeholder="Username" autocomplete="username" required />
       <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" required />
       <button type="submit">Sign In</button>
-      <p id="loginError"></p>
+      <p class="form-message" id="loginError" role="alert"></p>
+      <button type="button" class="link-button" id="forgotLink">Forgot your password?</button>
     </form>
 
-    <!-- Sign Up Form -->
-    <form id="signUpForm" style="display: none;">
-      <input type="text" id="registerUsername" placeholder="Username (3-30 letters, numbers, . - _)" autocomplete="username" pattern="[A-Za-z0-9_.\-]{3,30}" required />
-      <input type="password" id="registerPassword" placeholder="Password (at least 8 characters)" autocomplete="new-password" minlength="8" maxlength="128" required />
+    <!-- Sign Up Form: needs the voter ID and one-time code from the election organiser -->
+    <form id="signUpForm" hidden>
+      <input type="text" id="registerVoterId" placeholder="Voter ID" autocomplete="off" maxlength="80" required />
+      <input type="text" id="registerCode" placeholder="Registration code (XXXX-XXXX-XXXX)" autocomplete="off" maxlength="30" required />
+      <input type="text" id="registerUsername" placeholder="Choose a username (3-30 letters, numbers, . - _)" autocomplete="username" pattern="[A-Za-z0-9_.\-]{3,30}" required />
+      <input type="password" id="registerPassword" placeholder="Choose a password (at least 8 characters)" autocomplete="new-password" minlength="8" maxlength="128" required />
       <button type="submit">Sign Up</button>
-      <p id="registerError"></p>
+      <p class="form-message" id="registerError" role="alert"></p>
+      <p class="form-hint">Your voter ID and code come from the person running the election.</p>
+    </form>
+
+    <!-- Reset password: needs a code from an admin -->
+    <form id="resetForm" hidden>
+      <input type="text" id="resetUsername" placeholder="Username" autocomplete="username" required />
+      <input type="text" id="resetCode" placeholder="Reset code from an admin" autocomplete="off" maxlength="30" required />
+      <input type="password" id="resetPassword" placeholder="New password (at least 8 characters)" autocomplete="new-password" minlength="8" maxlength="128" required />
+      <button type="submit">Change password</button>
+      <p class="form-message" id="resetError" role="alert"></p>
+      <button type="button" class="link-button" id="backToSignIn">Back to sign in</button>
+      <p class="form-hint">Ask an election admin for a reset code. It works once and lasts one hour.</p>
     </form>
   </div>
 
@@ -38,4 +53,3 @@
   <script src="login.js"></script>
 </body>
 </html>
-

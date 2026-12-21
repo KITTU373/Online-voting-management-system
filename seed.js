@@ -3,9 +3,11 @@
 //   node seed.js            seed only if there are no elections yet
 //   node seed.js --reset    DELETE all users, elections, candidates and votes, then seed
 // Demo voters (voter1, voter2) are created only if SEED_DEMO_PASSWORD is set (8+ characters).
+// The sample election is open to any logged-in user and shows live results, so it is easy to try.
+// Make real elections, voter lists and admin accounts with the admin panel and `npm run create-admin`.
 require("dotenv").config();
 const mongoose = require("mongoose");
-const { User, Election, Candidate, Vote } = require("./models");
+const { User, Election, Candidate, Eligibility, VoteRecord, Ballot } = require("./models");
 const { hashPassword } = require("./lib/auth");
 
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/online_voting";
@@ -19,7 +21,14 @@ async function run() {
 
   if (reset) {
     console.log("--reset given: deleting all users, elections, candidates and votes.");
-    await Promise.all([User.deleteMany({}), Election.deleteMany({}), Candidate.deleteMany({}), Vote.deleteMany({})]);
+    await Promise.all([
+      User.deleteMany({}),
+      Election.deleteMany({}),
+      Candidate.deleteMany({}),
+      Eligibility.deleteMany({}),
+      VoteRecord.deleteMany({}),
+      Ballot.deleteMany({})
+    ]);
   } else if (await Election.countDocuments()) {
     console.log("The database already has elections. Nothing changed. Use --reset to wipe it and seed again.");
     await mongoose.disconnect();
@@ -28,9 +37,15 @@ async function run() {
 
   console.log("Inserting seed data...");
 
+  const day = 24 * 60 * 60 * 1000;
   const election = await Election.create({
     id: "1",
-    name: "Andhra Pradesh Assembly Elections"
+    name: "Andhra Pradesh Assembly Elections",
+    description: "Sample election for trying the app.",
+    opensAt: new Date(Date.now() - 60 * 60 * 1000),
+    closesAt: new Date(Date.now() + 7 * day),
+    resultsVisibility: "live",
+    access: "open"
   });
 
   await Candidate.create([

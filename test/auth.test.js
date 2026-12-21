@@ -27,19 +27,20 @@ test("verifyPassword rejects non-string input", async () => {
   assert.strictEqual((await verifyPassword("12", undefined)).ok, false);
 });
 
-test("tokens round trip and carry the username", () => {
-  const token = createToken("asha", "test-secret");
-  assert.strictEqual(verifyToken(token, "test-secret"), "asha");
+test("tokens round trip and carry the user, role and token version", () => {
+  const token = createToken({ sub: "asha", role: "voter", tv: 3 }, "test-secret");
+  assert.deepStrictEqual(verifyToken(token, "test-secret"), { sub: "asha", role: "voter", tv: 3 });
 });
 
 test("tokens are rejected with the wrong secret, a changed payload or after expiry", () => {
-  const token = createToken("asha", "test-secret");
+  const token = createToken({ sub: "asha", role: "voter", tv: 0 }, "test-secret");
   assert.strictEqual(verifyToken(token, "other-secret"), null);
 
-  const forged = createToken("admin", "other-secret").split(".")[0] + "." + token.split(".")[1];
+  // a payload that says admin, signed with another key, glued to a real signature
+  const forged = createToken({ sub: "asha", role: "admin", tv: 0 }, "other-secret").split(".")[0] + "." + token.split(".")[1];
   assert.strictEqual(verifyToken(forged, "test-secret"), null);
 
-  assert.strictEqual(verifyToken(createToken("asha", "test-secret", -1000), "test-secret"), null);
+  assert.strictEqual(verifyToken(createToken({ sub: "asha", role: "voter", tv: 0 }, "test-secret", -1000), "test-secret"), null);
   assert.strictEqual(verifyToken("not-a-token", "test-secret"), null);
   assert.strictEqual(verifyToken(undefined, "test-secret"), null);
 });

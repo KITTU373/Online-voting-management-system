@@ -19,14 +19,24 @@
     <!-- ELECTION SELECTOR -->
     <section class="instructions">
       <h2>Select Election</h2>
-      <p>
-        Choose an election and cast your vote. Once you have voted, live results for that
-        election appear on this page and update automatically.
-      </p>
-
-      <!-- DROPDOWN TO PICK ELECTION -->
       <label for="electionSelect" class="visually-hidden">Election</label>
       <select id="electionSelect"></select>
+      <p id="electionDescription" class="election-description"></p>
+      <div id="statusBanner" class="status-banner" role="status"></div>
+    </section>
+
+    <!-- Shown when the voter is not on this election's voter list -->
+    <section class="claim-box" id="claimBox" hidden>
+      <h2>Join this election</h2>
+      <p>You are not on the voter list for this election. Enter the voter ID and registration code you were given.</p>
+      <form id="claimForm">
+        <label for="claimVoterId" class="visually-hidden">Voter ID</label>
+        <input type="text" id="claimVoterId" placeholder="Voter ID" autocomplete="off" maxlength="80" required />
+        <label for="claimCode" class="visually-hidden">Registration code</label>
+        <input type="text" id="claimCode" placeholder="Registration code" autocomplete="off" maxlength="30" required />
+        <button type="submit" class="btn-small">Join</button>
+      </form>
+      <p id="claimMessage" class="vote-message" role="alert"></p>
     </section>
 
     <!-- CANDIDATES LIST -->
@@ -36,9 +46,19 @@
       <div id="candidateList" class="candidate-grid"></div>
     </section>
 
-    <!-- LIVE RESULTS (shown after the user has voted) -->
+    <!-- Receipt for the vote cast in this election -->
+    <section class="receipt-box" id="receiptBox" hidden>
+      <h2>Your receipt</h2>
+      <p>Keep this code. It proves your ballot was stored, and it does not show who you voted for.</p>
+      <p><code id="receiptCode"></code></p>
+      <button type="button" class="btn-small" id="copyReceipt">Copy</button>
+      <button type="button" class="btn-small" id="checkReceipt">Check my ballot</button>
+      <p id="receiptMessage" class="vote-message" role="status"></p>
+    </section>
+
+    <!-- RESULTS -->
     <section class="results-section" id="resultsSection" hidden>
-      <h2>Live results</h2>
+      <h2>Results</h2>
       <p id="resultsMeta" class="results-meta" aria-live="polite"></p>
       <ul id="resultsList" class="results-list"></ul>
     </section>
