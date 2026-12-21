@@ -108,4 +108,4 @@ Any host that runs Node or Docker works, for example Render with a MongoDB Atlas
 
 ## License
 
-MIT
+ISC (see package.json)
