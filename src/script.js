@@ -89,7 +89,7 @@ function el(tag, className, text) {
   return node;
 }
 
-// Images are a file name in public/images, or "uploads/<name>" for a file an admin uploaded.
+// Images are a file name in src/images, or "uploads/<name>" for a file an admin uploaded.
 function imageUrl(file) {
   if (file.startsWith("uploads/")) return `${API_BASE}/static/uploads/${encodeURIComponent(file.slice(8))}`;
   return `${API_BASE}/static/images/${encodeURIComponent(file)}`;

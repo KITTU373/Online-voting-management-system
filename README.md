@@ -14,13 +14,28 @@ A web voting app with secret ballots, a voter list, timed elections and admin ac
 - **Protection.** Passwords hashed with scrypt, rate limits stored in MongoDB, strict security headers, image uploads checked by file content.
 - **Admin panel.** Create elections, add and remove candidates with image upload, import voters, see results with a chart, read the audit log.
 
+## Project layout
+
+```
+backend/   Node.js + Express server, database models, scripts and tests
+  app.js        API routes
+  server.js     starts the server
+  models.js     MongoDB collections
+  lib/          auth, ballots, audit log, rate limits, security headers
+  scripts/      create-admin and migration
+  test/         unit and API tests
+src/       Frontend: HTML, CSS and JavaScript pages (served by the backend)
+Dockerfile, docker-compose.yml, .github/   Docker and CI
+```
+
 ## Setup
 
 You need Node.js 18 or newer and a MongoDB database (local or Atlas).
 
 ```bash
+cp .env.example .env     # in the project root, then fill in the values
+cd backend
 npm install
-cp .env.example .env     # then fill in the values
 ```
 
 Make a ballot key and put it in `.env` as `BALLOT_KEY`:
@@ -31,7 +46,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Keep this key safe. If it is lost or changed, existing ballots cannot be counted.
 
-Create the first admin (it becomes the super admin) and start the server:
+Create the first admin (it becomes the super admin) and start the server. Run these inside `backend/`:
 
 ```bash
 npm run create-admin
@@ -40,7 +55,7 @@ npm start
 
 Open `http://localhost:3000` for voters and `http://localhost:3000/admin.html` for admins.
 
-Optional sample data: `npm run seed` creates a demo election. Set `SEED_DEMO_PASSWORD` first if you also want demo voters.
+Optional sample data (inside `backend/`): `npm run seed` creates a demo election. Set `SEED_DEMO_PASSWORD` first if you also want demo voters.
 
 ### Docker
 
@@ -54,7 +69,7 @@ This starts MongoDB and the app on port 3000. Create an admin with
 
 ### Upgrading from version 1
 
-Version 2 changes the data layout. Back up your database, then run:
+Version 2 changes the data layout. Back up your database, then run this inside `backend/`:
 
 ```bash
 npm run migrate -- --closes-in-days=7
@@ -91,13 +106,14 @@ Health check: `GET /api/health`.
 ## Tests
 
 ```bash
+cd backend
 npm test
 ```
 
 Unit tests run anywhere. The API tests run when `MONGO_URI_TEST` points to a throwaway MongoDB database:
 
 ```bash
-MONGO_URI_TEST=mongodb://127.0.0.1:27017/voting_test npm test
+MONGO_URI_TEST=mongodb://127.0.0.1:27017/voting_test npm test   # inside backend/
 ```
 
 GitHub Actions runs both on every pull request and builds the Docker image.

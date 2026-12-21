@@ -5,7 +5,7 @@
 // Demo voters (voter1, voter2) are created only if SEED_DEMO_PASSWORD is set (8+ characters).
 // The sample election is open to any logged-in user and shows live results, so it is easy to try.
 // Make real elections, voter lists and admin accounts with the admin panel and `npm run create-admin`.
-require("dotenv").config();
+require("dotenv").config({ path: require("path").join(__dirname, "..", ".env") });
 const mongoose = require("mongoose");
 const { User, Election, Candidate, Eligibility, VoteRecord, Ballot } = require("./models");
 const { hashPassword } = require("./lib/auth");

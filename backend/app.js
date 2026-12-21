@@ -19,7 +19,7 @@ const { detectImageType } = require("./lib/images");
 const USERNAME_RE = /^[A-Za-z0-9_.-]{3,30}$/;
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/; // election and candidate ids
 const VOTER_ID_RE = /^[A-Za-z0-9_.@+-]{1,80}$/;
-const IMAGE_RE = /^(uploads\/)?[A-Za-z0-9_][\w.-]{0,99}$/; // a file in public/images or in the uploads folder
+const IMAGE_RE = /^(uploads\/)?[A-Za-z0-9_][\w.-]{0,99}$/; // a file in src/images or in the uploads folder
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const VOTER_TOKEN_MS = 2 * 60 * 60 * 1000;
@@ -54,7 +54,7 @@ function createApp(config, { limiterStore } = {}) {
   app.use(securityHeaders());
   app.use(cors({ origin: config.allowedOrigins }));
 
-  const publicDir = path.join(__dirname, "public");
+  const publicDir = path.join(__dirname, "..", "src");
   app.use(express.static(publicDir));
   app.use("/static", express.static(publicDir));
   app.use("/static/uploads", express.static(config.uploadsDir, { index: false, dotfiles: "deny" }));
