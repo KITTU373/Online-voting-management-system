@@ -342,7 +342,7 @@ test("API", { skip }, async (t) => {
     for (const a of ["admin.login", "election.create", "election.open", "election.close", "voters.import", "candidate.add", "image.upload", "admin.create"]) {
       assert.ok(actions.includes(a), "missing " + a);
     }
-    assert.ok(!actions.some((a) => a.startsWith("vote")), "votes must not be logged");
+    assert.ok(!actions.some((a) => a === "vote" || a.startsWith("vote.") || a.startsWith("ballot")), "votes must not be logged");
     const verified = await get("/api/admin/audit/verify", admin);
     assert.strictEqual(verified.body.ok, true);
     assert.ok(verified.body.checked >= 10);

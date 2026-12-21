@@ -1,128 +1,92 @@
 # Online Voting System
 
-A full-stack web app for online voting. Voters sign up, log in, cast one vote per election and then watch live results. An admin panel creates elections and candidates.
+A web voting app with secret ballots, a voter list, timed elections and admin accounts. Built with Node.js, Express and MongoDB.
 
 ## Features
 
-- **Accounts**: sign up and log in. Passwords are stored as salted scrypt hashes.
-- **Multiple elections**: pick an election from a dropdown.
-- **One vote per election**: enforced by a unique database index, and by the server, which takes your name from your login token.
-- **Live results**: after you vote, a results panel shows votes, percentages, the leading candidate and your own choice. It refreshes every 5 seconds. Your vote is remembered if you reload the page.
-- **Admin panel** (`/admin.html`): create elections, add candidates and view a pie chart of the results.
-
-## Tech stack
-
-- **Backend**: Node.js, Express 5
-- **Database**: MongoDB with Mongoose
-- **Frontend**: HTML, CSS and plain JavaScript
-
-## Project structure
-
-```
-├── server.js          Express server and API
-├── models.js          Mongoose models (shared with seed.js)
-├── lib/auth.js        Password hashing and login tokens
-├── seed.js            Adds a sample election
-├── test/              Tests for hashing and tokens
-├── public/            Everything the browser loads
-│   ├── index.html     Voting page and live results
-│   ├── login.html     Sign in and sign up
-│   ├── admin.html     Admin panel
-│   ├── script.js      Voting page logic
-│   ├── login.js       Login page logic
-│   ├── common.js      Shared settings
-│   ├── style.css
-│   └── images/        Candidate and party images
-├── .env.example       Template for your .env
-└── package.json
-```
+- **Secret ballots.** Who voted and what they chose are stored in separate collections with nothing linking them. Each choice is encrypted with AES-256-GCM.
+- **Receipts.** After voting, a voter gets a random receipt ID and can check later that their ballot is counted.
+- **Voter list.** Admins import voter IDs. Each voter gets a one-time registration code, stored only as a hash. Signing up needs the voter ID and the code, so fake accounts cannot vote.
+- **Election times.** Each election has an opening and closing time. Status is upcoming, open or closed. Results can show live or only after closing.
+- **Admin accounts.** Separate admin logins with a super admin role. No shared key.
+- **Audit log.** Every admin action is written to a hash-chained log. A verify button detects edits or deletions.
+- **Sessions.** Logout and password change cancel old tokens.
+- **Protection.** Passwords hashed with scrypt, rate limits stored in MongoDB, strict security headers, image uploads checked by file content.
+- **Admin panel.** Create elections, add and remove candidates with image upload, import voters, see results with a chart, read the audit log.
 
 ## Setup
 
-1. Install Node.js 18 or newer and MongoDB.
+You need Node.js 18 or newer and a MongoDB database (local or Atlas).
 
-2. Install the packages:
+```bash
+npm install
+cp .env.example .env     # then fill in the values
+```
 
-   ```bash
-   npm install
-   ```
+Make a ballot key and put it in `.env` as `BALLOT_KEY`:
 
-3. Create your settings file and edit it:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-   ```bash
-   cp .env.example .env
-   ```
+Keep this key safe. If it is lost or changed, existing ballots cannot be counted.
 
-   | Variable | Required | Meaning |
-   | --- | --- | --- |
-   | `ADMIN_KEY` | Yes | Password for the admin panel. At least 12 characters. The server will not start with a short key or the old default. |
-   | `MONGO_URI` | No | MongoDB address. Default `mongodb://127.0.0.1:27017/online_voting`. |
-   | `PORT` | No | Server port. Default `3000`. |
-   | `SESSION_SECRET` | No | Signs login tokens. If empty, a random one is made at each start and everyone has to log in again. |
-   | `ALLOWED_ORIGINS` | No | Extra browser origins allowed to call the API, comma separated. |
+Create the first admin (it becomes the super admin) and start the server:
 
-   Never commit `.env`. It is listed in `.gitignore`.
+```bash
+npm run create-admin
+npm start
+```
 
-4. Make sure MongoDB is running.
+Open `http://localhost:3000` for voters and `http://localhost:3000/admin.html` for admins.
 
-5. Optional: add a sample election.
+Optional sample data: `npm run seed` creates a demo election. Set `SEED_DEMO_PASSWORD` first if you also want demo voters.
 
-   ```bash
-   npm run seed
-   ```
+### Docker
 
-   The seed only runs on an empty database. `node seed.js --reset` deletes all users, elections, candidates and votes first. To also create two demo voters (`voter1` and `voter2`), set `SEED_DEMO_PASSWORD` to a password of 8 or more characters before seeding.
+```bash
+export BALLOT_KEY=<your 64 character key>
+docker compose up --build
+```
 
-6. Start the server:
+This starts MongoDB and the app on port 3000. Create an admin with
+`docker compose exec app node scripts/create-admin.js`.
 
-   ```bash
-   npm start
-   ```
+### Upgrading from version 1
 
-   For auto-reload while developing, use `npm run dev`.
+Version 2 changes the data layout. Back up your database, then run:
 
-7. Open `http://localhost:3000`.
+```bash
+npm run migrate -- --closes-in-days=7
+```
 
-## Using the app
+Add `--drop-legacy` to remove the old collections afterwards. The old `ADMIN_KEY` no longer exists; use admin accounts instead.
 
-**Voters**
+## Running an election
 
-1. Sign up (username 3-30 characters of letters, numbers, `.`, `-` or `_`; password 8 or more characters), then sign in.
-2. Choose an election and press **Vote** on a candidate. You cannot change your vote.
-3. Live results appear below the candidates and update automatically.
+1. Log in to the admin panel and create an election with opening and closing times.
+2. Add candidates (names, party, optional photo and logo).
+3. In **Voters**, paste one `voter ID, name` per line and import. Download the codes and hand each voter their own code.
+4. Voters sign up with their voter ID and code, then vote once while the election is open.
+5. After closing, results show on both pages. Admins can verify the audit log.
 
-**Admin**
-
-1. Open `/admin.html` and enter your `ADMIN_KEY`.
-2. Create an election, then add candidates. Put image files in `public/images` and type only the file name.
-3. Pick an election and press **Load Pie Chart** to see the results.
+If a voter forgets a password, an admin generates a reset code in the Voters tab.
 
 ## API
 
-Voter routes need the header `Authorization: Bearer <token>`, which `POST /api/auth/login` returns. Admin routes need the header `x-admin-key: <ADMIN_KEY>`.
+Voters: `POST /api/auth/signup`, `/login`, `/logout`, `/claim`, `/reset-password`; `GET /api/elections`, `/api/candidates`, `/api/vote/status`, `/api/receipt/:id`, `/api/results`; `POST /api/vote`.
 
-| Method and path | Access | Purpose |
-| --- | --- | --- |
-| `POST /api/auth/signup` | Public | Create an account |
-| `POST /api/auth/login` | Public | Log in and get a token |
-| `GET /api/elections` | Public | List elections |
-| `GET /api/candidates?electionId=` | Public | List candidates for an election |
-| `POST /api/vote` | Voter | Cast a vote |
-| `GET /api/vote/status?electionId=` | Voter | Whether you have voted, and for whom |
-| `GET /api/results/user?electionId=` | Voter, after voting | Live results |
-| `GET /api/results?electionId=` | Admin | Results for the admin panel |
-| `POST /api/admin/create-election` | Admin | Create an election |
-| `POST /api/admin/add-candidate` | Admin | Add a candidate |
-| `POST /api/admin/delete-candidate` | Admin | Remove a candidate that has no votes |
+Admins (Bearer token): `POST /api/admin/login`, `/logout`, `/change-password`, `/admins`, `/reset-code`, `/create-election`, `/update-election`, `/open-election`, `/close-election`, `/delete-election`, `/add-candidate`, `/delete-candidate`, `/upload-image`, `/voters/import`, `/voters/reissue-code`, `/voters/remove`; `GET /api/admin/me`, `/elections`, `/voters`, `/results`, `/audit`, `/audit/verify`.
+
+Health check: `GET /api/health`.
 
 ## Security notes
 
-- Passwords are hashed with scrypt. Accounts created before hashing was added still work and are upgraded the first time they log in.
-- Login accepts text only, and failed attempts are limited to 10 per 15 minutes for each IP address and username.
-- Login tokens are signed and expire after 2 hours.
-- The admin key is compared in constant time and is never sent in a URL.
-- The page code builds elements with text, so candidate names cannot inject HTML.
-- An earlier version of this project committed its `.env` file, which held the old default admin key. Git history still contains it, so use a new `ADMIN_KEY` and never reuse the old one.
+- Secrets live in `.env`, which is git-ignored. Never commit it.
+- Set `TRUST_PROXY=1` behind a proxy so rate limits use the real visitor address and HTTPS is detected.
+- Serve the app over HTTPS in production. HSTS is sent only on secure requests.
+- Admins can see who has voted, but not how anyone voted. Choices are only readable with the ballot key, so protect that key and the database.
+- Email or phone verification is not built in. Identity is checked by the admin-controlled voter list and one-time codes.
 
 ## Tests
 
@@ -130,8 +94,18 @@ Voter routes need the header `Authorization: Bearer <token>`, which `POST /api/a
 npm test
 ```
 
-Runs the tests for password hashing and login tokens with Node's built-in test runner.
+Unit tests run anywhere. The API tests run when `MONGO_URI_TEST` points to a throwaway MongoDB database:
+
+```bash
+MONGO_URI_TEST=mongodb://127.0.0.1:27017/voting_test npm test
+```
+
+GitHub Actions runs both on every pull request and builds the Docker image.
+
+## Deploying
+
+Any host that runs Node or Docker works, for example Render with a MongoDB Atlas database. Set `MONGO_URI`, `BALLOT_KEY`, `SESSION_SECRET` and `TRUST_PROXY=1`, and mount a persistent disk at `UPLOADS_DIR` so uploaded images survive restarts.
 
 ## License
 
-ISC
+MIT
