@@ -1,12 +1,12 @@
 FROM node:22-alpine
 
 ENV NODE_ENV=production
-WORKDIR /app
-
-COPY package.json package-lock.json ./
+WORKDIR /app/backend
+COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY . .
+COPY backend ./
+COPY src /app/src
 
 # Uploaded candidate images are kept here. Mount a volume on it to keep them.
 RUN mkdir -p /app/uploads && chown -R node:node /app/uploads

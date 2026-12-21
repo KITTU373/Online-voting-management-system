@@ -1,6 +1,6 @@
 // server.js
 // Connects to MongoDB and starts the app. See app.js for the routes.
-require("dotenv").config();
+require("dotenv").config({ path: require("path").join(__dirname, "..", ".env") }); // one .env in the project root
 const mongoose = require("mongoose");
 
 const { loadConfig } = require("./lib/config");

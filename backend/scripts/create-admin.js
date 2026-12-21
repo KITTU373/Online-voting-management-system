@@ -2,7 +2,7 @@
 // Creates an admin account. Run:  npm run create-admin
 // The first admin is made a super admin. Later ones are normal admins unless you pass --super.
 // For a script, set ADMIN_USERNAME and ADMIN_PASSWORD in the environment instead of typing them.
-require("dotenv").config();
+require("dotenv").config({ path: require("path").join(__dirname, "..", "..", ".env") });
 const readline = require("readline");
 const mongoose = require("mongoose");
 const { Admin } = require("../models");

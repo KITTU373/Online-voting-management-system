@@ -40,7 +40,7 @@ const CandidateSchema = new Schema({
   name: String,
   party: String,
   description: String,
-  image: String, // file name in public/images, or uploads/<name> for an uploaded file
+  image: String, // file name in src/images, or uploads/<name> for an uploaded file
   logo: String
 });
 CandidateSchema.index({ electionId: 1, id: 1 }, { unique: true });

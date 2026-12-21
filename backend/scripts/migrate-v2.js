@@ -11,7 +11,7 @@
 //      sealed Ballot (candidate only, random id). After this the two can no longer be matched.
 //   3. The old "votes" collection still ties names to choices. Pass --drop-legacy to delete it
 //      once you have checked the result.
-require("dotenv").config();
+require("dotenv").config({ path: require("path").join(__dirname, "..", "..", ".env") });
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 const { Election, VoteRecord, Ballot } = require("../models");
